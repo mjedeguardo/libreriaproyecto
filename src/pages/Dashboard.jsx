@@ -4,8 +4,8 @@ import { useNavigate } from 'react-router-dom';
 export default function Dashboard() {
   const navigate = useNavigate();
   
-  // 1. El estado inicial incluye el stock (por defecto 10)
-  const estadoInicial = { tipo: 'Libro', nombre: '', precio: '', imagen: '', detalleExtra: '', stock: 10 };
+  // 1. El estado inicial incluye el stock y el género
+  const estadoInicial = { tipo: 'Libro', nombre: '', precio: '', imagen: '', detalleExtra: '', stock: 10, genero: 'Clásico' };
   
   // 2. El estado del producto que se está creando/editando
   const [nuevoProducto, setNuevoProducto] = useState(estadoInicial);
@@ -20,16 +20,11 @@ export default function Dashboard() {
   const handleChange = (e) => {
     const { name, value } = e.target;
     
-    // Si el campo que se está modificando es el 'stock'
     if (name === 'stock') {
       let stockNumerico = parseInt(value);
-      
       if (isNaN(stockNumerico)) stockNumerico = 0;
-      
-      // VALIDACIÓN: Mínimo 0, Máximo 100
       if (stockNumerico > 100) stockNumerico = 100;
       if (stockNumerico < 0) stockNumerico = 0;
-
       setNuevoProducto({ ...nuevoProducto, stock: stockNumerico });
     } else {
       setNuevoProducto({ ...nuevoProducto, [name]: value });
@@ -48,7 +43,8 @@ export default function Dashboard() {
       imagen: nuevoProducto.imagen,
       autor: (nuevoProducto.tipo === 'Libro' || nuevoProducto.tipo === 'Comic') ? nuevoProducto.detalleExtra : '',
       marca: nuevoProducto.tipo === 'Material' ? nuevoProducto.detalleExtra : '',
-      stock: parseInt(nuevoProducto.stock) || 0 
+      stock: parseInt(nuevoProducto.stock) || 0,
+      genero: nuevoProducto.tipo === 'Libro' ? nuevoProducto.genero : '' 
     };
 
     let nuevoInventario;
@@ -76,13 +72,15 @@ export default function Dashboard() {
   };
 
   const editarProducto = (producto) => {
+    // CORREGIDO: El doble setNuevoProducto que rompía todo
     setNuevoProducto({
       tipo: producto.tipo,
       nombre: producto.nombre,
       precio: producto.precio.toString(),
       imagen: producto.imagen,
       detalleExtra: producto.autor || producto.marca || '',
-      stock: producto.stock !== undefined ? producto.stock.toString() : '10'
+      stock: producto.stock !== undefined ? producto.stock.toString() : '10',
+      genero: producto.genero || 'Clásico'
     });
     setIdEditando(producto.id);
     window.scrollTo(0, 0);
@@ -90,17 +88,27 @@ export default function Dashboard() {
 
   return (
     <div style={{ fontFamily: 'Arial', backgroundColor: '#f4f6f8', minHeight: '100vh' }}>
-      <header style={{ backgroundColor: '#2c3e50', color: 'white', padding: '15px 30px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2>👑 Panel de Control - Admin</h2>
-        <div>
-          <button onClick={() => navigate('/tienda')} style={{ marginRight: '10px', padding: '8px 15px', cursor: 'pointer', border: 'none', borderRadius: '5px' }}>Ver Tienda</button>
-          <button onClick={() => { localStorage.clear(); navigate('/login'); }} style={{ padding: '8px 15px', backgroundColor: '#d32f2f', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer' }}>Cerrar Sesión</button>
+      {/* HEADER CORREGIDO */}
+      <header style={{ 
+        backgroundColor: '#2c3e50', 
+        color: 'white', 
+        padding: '15px', 
+        display: 'flex', 
+        flexWrap: 'wrap', 
+        justifyContent: 'space-between', 
+        alignItems: 'center',
+        gap: '10px'
+      }}>
+        <h2 style={{ margin: 0, fontSize: '22px' }}>👑 Panel de Control - Admin</h2>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button onClick={() => navigate('/tienda')} style={{ padding: '8px 12px', cursor: 'pointer', border: 'none', borderRadius: '5px', fontSize: '14px' }}>Ver Tienda</button>
+          <button onClick={() => { localStorage.clear(); navigate('/login'); }} style={{ padding: '8px 12px', backgroundColor: '#d32f2f', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontSize: '14px' }}>Cerrar Sesión</button>
         </div>
       </header>
 
       <div style={{ padding: '30px', maxWidth: '800px', margin: '0 auto' }}>
         <div style={{ backgroundColor: 'white', padding: '20px', borderRadius: '10px', marginBottom: '30px', boxShadow: '0 4px 10px rgba(0,0,0,0.1)', border: idEditando ? '2px solid #1976d2' : 'none' }}>
-          <h2>{idEditando ? '✏️ Editar Producto' : '➕ Agregar Nuevo Producto'}</h2>
+          <h2 style={{ fontSize: '22px', marginTop: 0 }}>{idEditando ? '✏️ Editar Producto' : '➕ Agregar Nuevo Producto'}</h2>
           <form onSubmit={guardarProducto} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
             
             <select name="tipo" value={nuevoProducto.tipo} onChange={handleChange} style={{ padding: '10px' }}>
@@ -109,11 +117,23 @@ export default function Dashboard() {
               <option value="Material">Material Escolar</option>
             </select>
 
+            {/* NUEVO: Selector de género SOLO si es Libro */}
+            {nuevoProducto.tipo === 'Libro' && (
+              <select name="genero" value={nuevoProducto.genero} onChange={handleChange} style={{ padding: '10px', backgroundColor: '#e3f2fd' }}>
+                <option value="Clásico">Clásico</option>
+                <option value="Ciencia Ficción">Ciencia Ficción</option>
+                <option value="Fantasía">Fantasía</option>
+                <option value="Comedia">Comedia</option>
+                <option value="Drama">Drama</option>
+                <option value="Terror">Terror</option>
+                <option value="Aventura">Aventura</option>
+              </select>
+            )}
+
             <input type="text" name="nombre" placeholder="Nombre del producto" value={nuevoProducto.nombre} onChange={handleChange} style={{ padding: '10px' }} />
             
             <input type="number" name="precio" placeholder="Precio en S/" value={nuevoProducto.precio} onChange={handleChange} style={{ padding: '10px' }} />
             
-            {/* INPUT DE STOCK (Único y corregido) */}
             <input 
               type="number" 
               name="stock" 
@@ -165,6 +185,7 @@ export default function Dashboard() {
                   
                   {p.autor && <span style={{ marginLeft: '10px', fontSize: '13px', color: '#888' }}>✍️ {p.autor}</span>}
                   {p.marca && <span style={{ marginLeft: '10px', fontSize: '13px', color: '#888' }}>🏷️ {p.marca}</span>}
+                  {p.genero && <span style={{ marginLeft: '10px', fontSize: '12px', color: '#1976d2', fontWeight: 'bold' }}>📚 {p.genero}</span>}
                 </div>
               </div>
 

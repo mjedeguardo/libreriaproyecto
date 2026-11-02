@@ -1,7 +1,7 @@
 import styles from './ProductCard.module.css';
 
-export default function LibroCard({ nombre, precio, imagen, autor, stock, onAgregar, esAdmin }) {
-  // 1. Convertimos el stock a número. Si falla, asumimos 0.
+// Recibimos genero
+export default function LibroCard({ nombre, precio, imagen, autor, genero, stock, onAgregar, esAdmin }) {
   const stockNumerico = parseInt(stock);
   const stockFinal = isNaN(stockNumerico) ? 0 : stockNumerico;
 
@@ -13,9 +13,15 @@ export default function LibroCard({ nombre, precio, imagen, autor, stock, onAgre
         <span className={`${styles.badge} ${styles.badgeLibro}`}>Libro</span>
         <h3 className={styles.title}>{nombre}</h3>
         
-        {autor && <p style={{ margin: '0 0 5px 0', fontSize: '13px', color: '#666', fontStyle: 'italic' }}>✍️ {autor}</p>}
+        {autor && <p style={{ margin: '0 0 2px 0', fontSize: '13px', color: '#666', fontStyle: 'italic' }}>✍️ {autor}</p>}
         
-        {/* 2. Mostramos el stock usando el valor ya convertido */}
+        {/* AQUÍ MOSTRAMOS EL GÉNERO */}
+        {genero && (
+          <p style={{ margin: '0 0 5px 0', fontSize: '12px', color: '#1976d2', fontWeight: 'bold' }}>
+            📚 {genero}
+          </p>
+        )}
+        
         <p style={{ margin: '0 0 10px 0', fontSize: '13px', color: stockFinal > 0 ? '#2e7d32' : '#d32f2f', fontWeight: 'bold' }}>
           {stockFinal > 0 ? `Stock: ${stockFinal}` : 'Agotado'}
         </p>

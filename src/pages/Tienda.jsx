@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import FabricaProductos from '../components/FabricaProductos';
-import styles from './Tienda.module.css'; // <-- ESTE es el CSS correcto para la tienda
+import styles from './Tienda.module.css';
 
 export default function Tienda() {
   const navigate = useNavigate();
@@ -22,6 +22,13 @@ export default function Tienda() {
 
   // NUEVO: Estado para el buscador
   const [busqueda, setBusqueda] = useState('');
+
+  // NUEVO: Estado para la boleta
+  const [boleta, setBoleta] = useState(null);
+
+  // NUEVO: Estados para la paginación
+  const [paginaActual, setPaginaActual] = useState(1);
+  const productosPorPagina = 8; // Límite de tarjetas por página
 
   // NUEVO EFECTO: Escuchar cuando el admin cambie cosas en otra pestaña o al volver
   useEffect(() => {
@@ -49,7 +56,6 @@ export default function Tienda() {
   const agregarAlCarrito = (producto) => {
     const productoOriginal = productos.find(p => p.nombre === producto.nombre);
     
-    // BLINDAJE: Convertimos el stock a número. Si es undefined o NaN, asumimos 10.
     const stockRealDB = productoOriginal ? parseInt(productoOriginal.stock) : 10;
     const stockDisponible = isNaN(stockRealDB) ? 10 : stockRealDB;
 
@@ -86,11 +92,37 @@ export default function Tienda() {
     setCarrito(carrito.filter(item => item.nombre !== nombre));
   };
 
-  // 4. Finalizar Compra
+  // 4. Finalizar Compra (Actualiza la BD y Genera la Boleta)
   const finalizarCompra = () => {
     if (carrito.length === 0) return;
-    alert(`¡Gracias por tu compra! Total pagado: S/ ${totalPagar.toFixed(2)}`);
-    setCarrito([]);
+    
+    // Actualizar stock real
+    const inventarioActualizado = productos.map(prod => {
+      const itemComprado = carrito.find(c => c.nombre === prod.nombre);
+      if (itemComprado) {
+        const stockActual = parseInt(prod.stock) || 0;
+        return { ...prod, stock: stockActual - itemComprado.cantidad };
+      }
+      return prod;
+    });
+
+    setProductos(inventarioActualizado);
+    localStorage.setItem('inventarioLibreria', JSON.stringify(inventarioActualizado));
+
+    // CÁLCULO DEL IGV (18%)
+    const total = totalPagar;
+    const subtotal = total / 1.18; // Le quitamos el IGV al total
+    const igv = total - subtotal;  // El IGV es la diferencia
+
+    setBoleta({
+      items: [...carrito],
+      subtotal: subtotal,
+      igv: igv,
+      total: total,
+      fecha: new Date().toLocaleString()
+    });
+
+    setCarrito([]); 
   };
 
   const cerrarSesion = () => {
@@ -104,10 +136,26 @@ export default function Tienda() {
   const totalItems = carrito.reduce((suma, item) => suma + item.cantidad, 0);
 
   // Filtramos los productos
-  const productosFiltrados = productos.filter((prod) => 
-    prod.nombre.toLowerCase().includes(busqueda.toLowerCase()) || 
-    prod.tipo.toLowerCase().includes(busqueda.toLowerCase())
-  );
+   const productosFiltrados = productos.filter((prod) => {
+    const termino = busqueda.toLowerCase();
+    const coincideNombre = prod.nombre.toLowerCase().includes(termino);
+    const coincideTipo = prod.tipo.toLowerCase().includes(termino);
+    // Validamos si tiene género (solo los libros) y si coincide
+    const coincideGenero = prod.genero && prod.genero.toLowerCase().includes(termino);
+
+    return coincideNombre || coincideTipo || coincideGenero;
+  });
+
+  // --- NUEVO: Lógica de Paginación ---
+  const indiceUltimoProducto = paginaActual * productosPorPagina;
+  const indicePrimerProducto = indiceUltimoProducto - productosPorPagina;
+  const productosPaginados = productosFiltrados.slice(indicePrimerProducto, indiceUltimoProducto);
+  const totalPaginas = Math.ceil(productosFiltrados.length / productosPorPagina);
+
+  // Si el usuario busca algo, volvemos a la página 1
+  useEffect(() => {
+    setPaginaActual(1);
+  }, [busqueda]);
 
   return (
     <div className={styles.page}>
@@ -167,6 +215,67 @@ export default function Tienda() {
         </div>
       )}
 
+      {/* MODAL DE LA BOLETA CON DESGLOSE DE IGV */}
+      {boleta && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, width: '100%', height: '100%',
+          backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000
+        }}>
+          <div id="boleta-imprimible" style={{
+            backgroundColor: 'white', padding: '30px', borderRadius: '10px', maxWidth: '400px', width: '90%',
+            boxShadow: '0 10px 25px rgba(0,0,0,0.2)', textAlign: 'center'
+          }}>
+            <h2 style={{ color: '#2e7d32', marginTop: 0 }}>✅ ¡Gracias por tu compra!</h2>
+            <p style={{ color: '#666', marginBottom: '20px' }}>Boleta Electrónica - Librería Zonal</p>
+            
+            <div style={{ textAlign: 'left', borderTop: '1px dashed #ccc', borderBottom: '1px dashed #ccc', padding: '15px 0', marginBottom: '15px' }}>
+              {boleta.items.map((item, index) => (
+                <div key={index} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '14px' }}>
+                  <span>{item.cantidad} x {item.nombre}</span>
+                  <span>S/ {(item.precio * item.cantidad).toFixed(2)}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* DESGLOSE DE PAGOS */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', color: '#555', marginBottom: '5px' }}>
+              <span>SUBTOTAL:</span>
+              <span>S/ {boleta.subtotal.toFixed(2)}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', color: '#555', marginBottom: '15px' }}>
+              <span>IGV (18%):</span>
+              <span>S/ {boleta.igv.toFixed(2)}</span>
+            </div>
+
+            {/* TOTAL FINAL */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '18px', fontWeight: 'bold', marginBottom: '10px', borderTop: '1px solid #eee', paddingTop: '10px' }}>
+              <span>TOTAL PAGADO:</span>
+              <span>S/ {boleta.total.toFixed(2)}</span>
+            </div>
+
+            <p style={{ fontSize: '12px', color: '#999', marginBottom: '20px' }}>
+              Fecha: {boleta.fecha}
+            </p>
+
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button 
+                onClick={() => window.print()} 
+                style={{ flex: 1, padding: '12px', backgroundColor: '#1976d2', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}
+              >
+                🖨️ Imprimir
+              </button>
+              
+              <button 
+                onClick={() => setBoleta(null)} 
+                style={{ flex: 1, padding: '12px', backgroundColor: '#4a148c', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <main className={styles.main}>
         <div className={styles.titleSection}>
           <h1 className={styles.title}>{esAdmin ? 'Vista de Cliente (Admin)' : 'Catálogo de Productos'}</h1>
@@ -182,12 +291,12 @@ export default function Tienda() {
         </div>
         
         <div className={styles.grid}>
-          {productosFiltrados.length === 0 ? (
+          {productosPaginados.length === 0 ? (
             <p style={{ gridColumn: '1 / -1', textAlign: 'center', fontSize: '18px', color: '#666', marginTop: '20px' }}>
               😢 No se encontraron productos que coincidan con "{busqueda}".
             </p>
           ) : (
-            productosFiltrados.map((prod) => {
+            productosPaginados.map((prod) => {
               const enCarrito = carrito.find(item => item.nombre === prod.nombre);
               const cantidadEnCarrito = enCarrito ? enCarrito.cantidad : 0;
               
@@ -203,6 +312,7 @@ export default function Tienda() {
                   imagen={prod.imagen} 
                   autor={prod.autor} 
                   marca={prod.marca} 
+                  genero={prod.genero} // <-- AGREGA ESTO
                   stock={stockVisual} 
                   onAgregar={agregarAlCarrito} 
                   esAdmin={esAdmin} 
@@ -211,6 +321,33 @@ export default function Tienda() {
             })
           )}
         </div>
+
+        {/* BOTONES DE PAGINACIÓN */}
+        {totalPaginas > 1 && (
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', marginTop: '40px', flexWrap: 'wrap' }}>
+            {Array.from({ length: totalPaginas }, (_, index) => (
+              <button
+                key={index + 1}
+                onClick={() => {
+                  setPaginaActual(index + 1);
+                  window.scrollTo({ top: 0, behavior: 'smooth' }); // Sube la pantalla al cambiar de página
+                }}
+                style={{
+                  padding: '10px 15px',
+                  cursor: 'pointer',
+                  backgroundColor: paginaActual === index + 1 ? '#4a148c' : '#e0e0e0',
+                  color: paginaActual === index + 1 ? 'white' : '#333',
+                  border: 'none',
+                  borderRadius: '5px',
+                  fontWeight: 'bold',
+                  fontSize: '16px'
+                }}
+              >
+                {index + 1}
+              </button>
+            ))}
+          </div>
+        )}
       </main>
     </div>
   );
