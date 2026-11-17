@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { crearSesion } from '../components/FabricaAutenticacion';
 
@@ -7,26 +7,170 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
 
+  // Estado para detectar si es celular o PC
+  const [esCelular, setEsCelular] = useState(window.innerWidth < 768);
+
+  // Escuchar cuando el usuario cambia el tamaño de la ventana
+  useEffect(() => {
+    const handleResize = () => setEsCelular(window.innerWidth < 768);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   const handleLogin = (e) => {
     e.preventDefault();
-    const sesion = crearSesion(usuario, password); // Llamamos a la Fábrica
+    const sesion = crearSesion(usuario, password);
     
     if (sesion) {
-      localStorage.setItem('sesionLibreria', JSON.stringify(sesion)); // Guardamos en local
-      navigate(sesion.rol === 'ADMIN' ? '/admin' : '/tienda'); // Redirigimos
+      localStorage.setItem('sesionLibreria', JSON.stringify(sesion));
+      navigate(sesion.rol === 'ADMIN' ? '/admin' : '/tienda');
     } else {
       alert('Usuario o contraseña incorrectos');
     }
   };
 
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#f0f0f0' }}>
-      <form onSubmit={handleLogin} style={{ backgroundColor: 'white', padding: '30px', borderRadius: '10px', boxShadow: '0 4px 8px rgba(0,0,0,0.1)' }}>
-        <h2 style={{ textAlign: 'center' }}>🔐 Iniciar Sesión</h2>
-        <input type="text" placeholder="Usuario (prueba: admin)" value={usuario} onChange={(e) => setUsuario(e.target.value)} style={{ display: 'block', marginBottom: '10px', padding: '8px', width: '100%' }} />
-        <input type="password" placeholder="Contraseña (prueba: 123)" value={password} onChange={(e) => setPassword(e.target.value)} style={{ display: 'block', marginBottom: '10px', padding: '8px', width: '100%' }} />
-        <button type="submit" style={{ width: '100%', padding: '10px', backgroundColor: '#4a148c', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer' }}>Entrar</button>
-      </form>
+    <div style={{ 
+      display: 'flex', 
+      height: '100vh', 
+      width: '100vw', 
+      fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
+      overflow: 'hidden',
+      margin: 0,
+      padding: 0
+    }}>
+      
+      {/* LADO IZQUIERDO: FORMULARIO OSCURO */}
+      <div style={{ 
+        flex: 1, 
+        backgroundColor: '#121826',
+        display: 'flex', 
+        flexDirection: 'column', 
+        justifyContent: 'center', 
+        alignItems: 'center',
+        padding: esCelular ? '20px' : '40px',
+        color: 'white',
+        position: 'relative'
+      }}>
+        
+        {/* Los tres puntitos de la ventana */}
+        {!esCelular && (
+          <div style={{ position: 'absolute', top: '20px', left: '20px', display: 'flex', gap: '8px' }}>
+            <div style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: '#ff5f56' }}></div>
+            <div style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: '#ffbd2e' }}></div>
+            <div style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: '#27c93f' }}></div>
+          </div>
+        )}
+
+        <div style={{ width: '100%', maxWidth: '350px' }}>
+          {/* Logo y Título */}
+          <div style={{ textAlign: 'center', marginBottom: '30px' }}>
+            <div style={{ fontSize: '40px', marginBottom: '10px' }}>📚</div>
+            <h1 style={{ margin: 0, fontSize: '28px', fontWeight: 'bold' }}>Bienvenido de nuevo</h1>
+            <p style={{ color: '#a0aabf', fontSize: '14px', marginTop: '10px' }}>
+              Inicia sesión para acceder a Librería Zonal
+            </p>
+          </div>
+
+          <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+            
+            <div>
+              <label style={{ fontSize: '14px', color: '#a0aabf', marginBottom: '5px', display: 'block' }}>Usuario</label>
+              <input 
+                type="text" 
+                placeholder="Ej: admin" 
+                value={usuario} 
+                onChange={(e) => setUsuario(e.target.value)} 
+                style={{ 
+                  width: '100%', 
+                  padding: '12px 15px', 
+                  backgroundColor: '#1e293b',
+                  border: '1px solid #334155', 
+                  borderRadius: '8px', 
+                  color: 'white',
+                  fontSize: '14px',
+                  outline: 'none',
+                  boxSizing: 'border-box'
+                }} 
+              />
+            </div>
+
+            <div>
+              <label style={{ fontSize: '14px', color: '#a0aabf', marginBottom: '5px', display: 'block' }}>Contraseña</label>
+              <input 
+                type="password" 
+                placeholder="••••••••" 
+                value={password} 
+                onChange={(e) => setPassword(e.target.value)} 
+                style={{ 
+                  width: '100%', 
+                  padding: '12px 15px', 
+                  backgroundColor: '#1e293b', 
+                  border: '1px solid #334155', 
+                  borderRadius: '8px', 
+                  color: 'white',
+                  fontSize: '14px',
+                  outline: 'none',
+                  boxSizing: 'border-box'
+                }} 
+              />
+            </div>
+
+            <button 
+              type="submit" 
+              style={{ 
+                width: '100%', 
+                padding: '12px', 
+                backgroundColor: '#3b82f6',
+                color: 'white', 
+                border: 'none', 
+                borderRadius: '8px', 
+                fontSize: '16px', 
+                fontWeight: 'bold', 
+                cursor: 'pointer',
+                marginTop: '15px',
+                transition: 'background-color 0.2s'
+              }}
+            >
+              Iniciar Sesión
+            </button>
+          </form>
+
+          <div style={{ marginTop: '30px', textAlign: 'center', fontSize: '12px', color: '#64748b' }}>
+            <p>Admin: <strong>admin</strong> / 123</p>
+            <p>Cliente: <strong>juan</strong> / 123</p>
+          </div>
+        </div>
+      </div>
+
+      {}
+      {!esCelular && (
+        <div style={{ 
+          flex: 1, 
+          
+          backgroundImage: 'url("https://i.ibb.co/vChk8BNG/libreria1.jpg")',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+          display: 'flex', 
+          justifyContent: 'center', 
+          alignItems: 'center',
+          padding: '40px',
+          position: 'relative',
+          overflow: 'hidden'
+        }}>
+          
+          {/* Filtro oscuro para que el texto se lea sobre la imagen */}
+          <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0, 0, 0, 0.4)' }}></div>
+
+          <div style={{ textAlign: 'center', color: 'white', zIndex: 1 }}>
+            <h1 style={{ fontSize: '48px', margin: 0, fontWeight: 'bold' }}>Librería Zonal</h1>
+            <p style={{ fontSize: '18px', marginTop: '20px', opacity: 0.8 }}>Tu próximo libro favorito te espera.</p>
+            
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

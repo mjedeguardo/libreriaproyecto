@@ -14,23 +14,14 @@ export default function Tienda() {
   // 2. Estado del inventario
   const [productos, setProductos] = useState(() => {
     const guardado = localStorage.getItem('inventarioLibreria');
-    if (guardado) return JSON.parse(guardado);
-    return [
-      { id: 1, tipo: 'Libro', nombre: 'Cien Años de Soledad', precio: 50, imagen: '', stock: 10 }
-    ];
+    return guardado ? JSON.parse(guardado) : [];
   });
 
-  // NUEVO: Estado para el buscador
   const [busqueda, setBusqueda] = useState('');
-
-  // NUEVO: Estado para la boleta
   const [boleta, setBoleta] = useState(null);
-
-  // NUEVO: Estados para la paginación
   const [paginaActual, setPaginaActual] = useState(1);
-  const productosPorPagina = 8; // Límite de tarjetas por página
+  const productosPorPagina = 8;
 
-  // NUEVO EFECTO: Escuchar cuando el admin cambie cosas en otra pestaña o al volver
   useEffect(() => {
     const handleStorageChange = () => {
       const guardado = localStorage.getItem('inventarioLibreria');
@@ -56,8 +47,8 @@ export default function Tienda() {
   const agregarAlCarrito = (producto) => {
     const productoOriginal = productos.find(p => p.nombre === producto.nombre);
     
-    const stockRealDB = productoOriginal ? parseInt(productoOriginal.stock) : 10;
-    const stockDisponible = isNaN(stockRealDB) ? 10 : stockRealDB;
+    const stockRealDB = productoOriginal ? parseInt(productoOriginal.stock) : 0;
+    const stockDisponible = isNaN(stockRealDB) ? 0 : stockRealDB;
 
     const enCarrito = carrito.find(item => item.nombre === producto.nombre);
     const cantidadEnCarrito = enCarrito ? enCarrito.cantidad : 0;
@@ -92,11 +83,25 @@ export default function Tienda() {
     setCarrito(carrito.filter(item => item.nombre !== nombre));
   };
 
-  // 4. Finalizar Compra (Actualiza la BD y Genera la Boleta)
+  // 4. Finalizar Compra (Actualiza BD, Guarda Historial y Genera Boleta)
   const finalizarCompra = () => {
     if (carrito.length === 0) return;
     
-    // Actualizar stock real
+    // --- 1. ACTUALIZAR STOCK EN EL ALMACÉN ---
+    const almacenGuardado = localStorage.getItem('almacenLibreria');
+    if (almacenGuardado) {
+      let almacen = JSON.parse(almacenGuardado);
+      const almacenActualizado = almacen.map(prod => {
+        const itemComprado = carrito.find(c => c.nombre === prod.nombre);
+        if (itemComprado) {
+          return { ...prod, stock: prod.stock - itemComprado.cantidad };
+        }
+        return prod;
+      });
+      localStorage.setItem('almacenLibreria', JSON.stringify(almacenActualizado));
+    }
+
+    // Actualizamos el catálogo
     const inventarioActualizado = productos.map(prod => {
       const itemComprado = carrito.find(c => c.nombre === prod.nombre);
       if (itemComprado) {
@@ -105,14 +110,28 @@ export default function Tienda() {
       }
       return prod;
     });
-
     setProductos(inventarioActualizado);
     localStorage.setItem('inventarioLibreria', JSON.stringify(inventarioActualizado));
 
-    // CÁLCULO DEL IGV (18%)
+    // --- 2. GUARDAR LA VENTA EN EL HISTORIAL ---
+    const ventasGuardadas = localStorage.getItem('ventasLibreria');
+    const ventas = ventasGuardadas ? JSON.parse(ventasGuardadas) : [];
+    
+    const nuevaVenta = {
+      id: Date.now(),
+      fecha: new Date().toLocaleString(),
+      cliente: sesion?.usuario || 'Cliente',
+      items: [...carrito],
+      total: totalPagar
+    };
+
+    localStorage.setItem('ventasLibreria', JSON.stringify([...ventas, nuevaVenta]));
+    // --------------------------------------------
+
+    // CÁLCULO DEL IGV (18%) Y BOLETA
     const total = totalPagar;
-    const subtotal = total / 1.18; // Le quitamos el IGV al total
-    const igv = total - subtotal;  // El IGV es la diferencia
+    const subtotal = total / 1.18;
+    const igv = total - subtotal;
 
     setBoleta({
       items: [...carrito],
@@ -136,23 +155,21 @@ export default function Tienda() {
   const totalItems = carrito.reduce((suma, item) => suma + item.cantidad, 0);
 
   // Filtramos los productos
-   const productosFiltrados = productos.filter((prod) => {
+  const productosFiltrados = productos.filter((prod) => {
     const termino = busqueda.toLowerCase();
     const coincideNombre = prod.nombre.toLowerCase().includes(termino);
     const coincideTipo = prod.tipo.toLowerCase().includes(termino);
-    // Validamos si tiene género (solo los libros) y si coincide
     const coincideGenero = prod.genero && prod.genero.toLowerCase().includes(termino);
 
     return coincideNombre || coincideTipo || coincideGenero;
   });
 
-  // --- NUEVO: Lógica de Paginación ---
+  // Lógica de Paginación
   const indiceUltimoProducto = paginaActual * productosPorPagina;
   const indicePrimerProducto = indiceUltimoProducto - productosPorPagina;
   const productosPaginados = productosFiltrados.slice(indicePrimerProducto, indiceUltimoProducto);
   const totalPaginas = Math.ceil(productosFiltrados.length / productosPorPagina);
 
-  // Si el usuario busca algo, volvemos a la página 1
   useEffect(() => {
     setPaginaActual(1);
   }, [busqueda]);
@@ -237,7 +254,6 @@ export default function Tienda() {
               ))}
             </div>
 
-            {/* DESGLOSE DE PAGOS */}
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', color: '#555', marginBottom: '5px' }}>
               <span>SUBTOTAL:</span>
               <span>S/ {boleta.subtotal.toFixed(2)}</span>
@@ -247,7 +263,6 @@ export default function Tienda() {
               <span>S/ {boleta.igv.toFixed(2)}</span>
             </div>
 
-            {/* TOTAL FINAL */}
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '18px', fontWeight: 'bold', marginBottom: '10px', borderTop: '1px solid #eee', paddingTop: '10px' }}>
               <span>TOTAL PAGADO:</span>
               <span>S/ {boleta.total.toFixed(2)}</span>
@@ -258,17 +273,11 @@ export default function Tienda() {
             </p>
 
             <div style={{ display: 'flex', gap: '10px' }}>
-              <button 
-                onClick={() => window.print()} 
-                style={{ flex: 1, padding: '12px', backgroundColor: '#1976d2', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}
-              >
+              <button onClick={() => window.print()} style={{ flex: 1, padding: '12px', backgroundColor: '#1976d2', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
                 🖨️ Imprimir
               </button>
               
-              <button 
-                onClick={() => setBoleta(null)} 
-                style={{ flex: 1, padding: '12px', backgroundColor: '#4a148c', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}
-              >
+              <button onClick={() => setBoleta(null)} style={{ flex: 1, padding: '12px', backgroundColor: '#4a148c', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
                 Cerrar
               </button>
             </div>
@@ -312,7 +321,7 @@ export default function Tienda() {
                   imagen={prod.imagen} 
                   autor={prod.autor} 
                   marca={prod.marca} 
-                  genero={prod.genero} // <-- AGREGA ESTO
+                  genero={prod.genero} 
                   stock={stockVisual} 
                   onAgregar={agregarAlCarrito} 
                   esAdmin={esAdmin} 
@@ -322,7 +331,6 @@ export default function Tienda() {
           )}
         </div>
 
-        {/* BOTONES DE PAGINACIÓN */}
         {totalPaginas > 1 && (
           <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', marginTop: '40px', flexWrap: 'wrap' }}>
             {Array.from({ length: totalPaginas }, (_, index) => (
@@ -330,7 +338,7 @@ export default function Tienda() {
                 key={index + 1}
                 onClick={() => {
                   setPaginaActual(index + 1);
-                  window.scrollTo({ top: 0, behavior: 'smooth' }); // Sube la pantalla al cambiar de página
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 style={{
                   padding: '10px 15px',

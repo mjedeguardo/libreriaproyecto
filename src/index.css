@@ -1,0 +1,22 @@
+/* Reseteo básico para quitar márgenes y scrolls */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body, html {
+  width: 100%;
+  height: 100%;
+  /* CAMBIA 'hidden' POR 'auto' O 'scroll' */
+  overflow-y: auto; /* Permite bajar si hay contenido largo */
+  overflow-x: hidden; /* Evita que se mueva de lado a lado */
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
