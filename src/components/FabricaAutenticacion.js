@@ -1,10 +1,27 @@
 export function crearSesion(usuario, password) {
-  // Simulamos una validación
+  // 1. Validar al Administrador (Credenciales Fijas)
   if (usuario === 'admin' && password === '123') {
-    return { usuario: 'admin', rol: 'ADMIN', token: 'abc-123' };
-  } else if (usuario && password) {
-    return { usuario: usuario, rol: 'CLIENTE', token: 'xyz-789' };
-  } else {
-    return null; // Error de login
+    return { usuario: 'Administrador', rol: 'ADMIN', token: 'abc-123' };
+  } 
+  
+  // 2. Validar a los Clientes Registrados (desde localStorage)
+  const clientesGuardados = localStorage.getItem('clientesLibreria');
+  if (clientesGuardados) {
+    const clientes = JSON.parse(clientesGuardados);
+    
+    const clienteEncontrado = clientes.find(
+      c => c.email === usuario.toLowerCase() && c.password === password
+    );
+
+    if (clienteEncontrado) {
+      return { 
+        usuario: clienteEncontrado.nombre, 
+        rol: 'CLIENTE', 
+        token: 'cli-' + clienteEncontrado.id 
+      };
+    }
   }
+
+  // 3. Si no coincide con nada, error
+  return null;
 }

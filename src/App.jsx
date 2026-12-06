@@ -5,7 +5,8 @@ import Dashboard from './pages/Dashboard';
 import Almacen from './pages/Almacen';
 import Proveedores from './pages/Proveedores';
 import Compras from './pages/Compras';
-import Reportes from './pages/Reportes'; // <-- Importación correcta
+import Reportes from './pages/Reportes'; 
+import Registro from './pages/Registro';
 
 // Componente para proteger rutas
 function RutaProtegida({ children, rolRequerido }) {
@@ -24,6 +25,9 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         
+        {}
+        <Route path="/registro" element={<Registro />} />
+
         <Route path="/tienda" element={
           <RutaProtegida><Tienda /></RutaProtegida>
         } />
@@ -44,12 +48,11 @@ export default function App() {
           <RutaProtegida rolRequerido="ADMIN"><Compras /></RutaProtegida>
         } />
 
-        {/* 👇 CORREGIDO: La ruta de reportes ahora está dentro de <Routes> 👇 */}
         <Route path="/reportes" element={
           <RutaProtegida rolRequerido="ADMIN"><Reportes /></RutaProtegida>
         } />
 
-        {/* Ruta comodín al final */}
+        {/* Ruta comodín SIEMPRE al final */}
         <Route path="*" element={<Navigate to="/login" />} />
       </Routes>
     </BrowserRouter>

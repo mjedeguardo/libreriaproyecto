@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { crearSesion } from '../components/FabricaAutenticacion';
 
 export default function Login() {
   const [usuario, setUsuario] = useState('');
@@ -17,15 +16,25 @@ export default function Login() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const handleLogin = (e) => {
+  // NUEVA FUNCIÓN: Validar contra el Backend (MySQL)
+  const handleLogin = async (e) => {
     e.preventDefault();
-    const sesion = crearSesion(usuario, password);
-    
-    if (sesion) {
-      localStorage.setItem('sesionLibreria', JSON.stringify(sesion));
-      navigate(sesion.rol === 'ADMIN' ? '/admin' : '/tienda');
-    } else {
-      alert('Usuario o contraseña incorrectos');
+    try {
+      const res = await fetch('http://localhost:3001/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: usuario, password })
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        localStorage.setItem('sesionLibreria', JSON.stringify(data));
+        navigate(data.rol === 'ADMIN' ? '/admin' : '/tienda');
+      } else {
+        alert('Usuario o contraseña incorrectos');
+      }
+    } catch (error) {
+      alert('Error de conexión con el servidor. ¿Está encendido el backend?');
     }
   };
 
@@ -75,10 +84,10 @@ export default function Login() {
           <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
             
             <div>
-              <label style={{ fontSize: '14px', color: '#a0aabf', marginBottom: '5px', display: 'block' }}>Usuario</label>
+              <label style={{ fontSize: '14px', color: '#a0aabf', marginBottom: '5px', display: 'block' }}>Usuario / Correo</label>
               <input 
                 type="text" 
-                placeholder="Ej: admin" 
+                placeholder="Ej: admin o correo@ejemplo.com" 
                 value={usuario} 
                 onChange={(e) => setUsuario(e.target.value)} 
                 style={{ 
@@ -116,6 +125,7 @@ export default function Login() {
               />
             </div>
 
+            {/* ÚNICO BOTÓN DE INICIAR SESIÓN */}
             <button 
               type="submit" 
               style={{ 
@@ -136,19 +146,30 @@ export default function Login() {
             </button>
           </form>
 
+          {/* ENLACE DE REGISTRO */}
+          <div style={{ textAlign: 'center', marginTop: '20px' }}>
+            <p style={{ fontSize: '14px', color: '#a0aabf' }}>
+              ¿No tienes cuenta?{' '}
+              <span 
+                onClick={() => navigate('/registro')} 
+                style={{ color: '#3b82f6', cursor: 'pointer', fontWeight: 'bold' }}
+              >
+                Regístrate aquí
+              </span>
+            </p>
+          </div>
+
           <div style={{ marginTop: '30px', textAlign: 'center', fontSize: '12px', color: '#64748b' }}>
             <p>Admin: <strong>admin</strong> / 123</p>
-            <p>Cliente: <strong>juan</strong> / 123</p>
           </div>
         </div>
       </div>
 
-      {}
+      {/* LADO DERECHO: IMAGEN */}
       {!esCelular && (
         <div style={{ 
           flex: 1, 
-          
-          backgroundImage: 'url("https://i.ibb.co/vChk8BNG/libreria1.jpg")',
+          backgroundImage: 'url("https://i.ibb.co/B5Rxx7yN/libreria1.jpg")',
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
@@ -160,13 +181,11 @@ export default function Login() {
           overflow: 'hidden'
         }}>
           
-          {/* Filtro oscuro para que el texto se lea sobre la imagen */}
           <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0, 0, 0, 0.4)' }}></div>
 
           <div style={{ textAlign: 'center', color: 'white', zIndex: 1 }}>
             <h1 style={{ fontSize: '48px', margin: 0, fontWeight: 'bold' }}>Librería Zonal</h1>
             <p style={{ fontSize: '18px', marginTop: '20px', opacity: 0.8 }}>Tu próximo libro favorito te espera.</p>
-            
           </div>
         </div>
       )}
