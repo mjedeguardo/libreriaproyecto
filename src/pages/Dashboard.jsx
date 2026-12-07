@@ -33,10 +33,12 @@ export default function Dashboard() {
 
   useEffect(() => { setPaginaAlmacen(1); }, [busquedaAlmacen, filtroCategoria]); 
 
-    const publicarDesdeCard = async (productoAlmacen) => {
+  // 2. PUBLICAR PRODUCTO CON AUTOR Y CATEGORÍA
+  const publicarDesdeCard = async (productoAlmacen) => {
     const yaPublicado = inventario.find(p => p.nombre === productoAlmacen.nombre);
     if (yaPublicado) return alert(`El producto "${productoAlmacen.nombre}" ya está publicado.`);
 
+    // Pedimos los datos al Admin
     const precio = prompt(`Precio de venta para "${productoAlmacen.nombre}" (S/):`);
     if (!precio || isNaN(precio)) return alert('Precio inválido');
 
@@ -44,24 +46,26 @@ export default function Dashboard() {
     const cantidadNum = parseInt(cantidad);
     if (!cantidadNum || cantidadNum <= 0 || cantidadNum > productoAlmacen.stock) return alert('Cantidad inválida');
 
+    const autor = prompt(`Autor del producto (Opcional):`, productoAlmacen.autorMarca || '');
+    const genero = prompt(`Categoría/Género (Ej: Clásico, Ciencia Ficción, Acción, Drama):`, 'Clásico');
     const imagenUrl = prompt(`URL de la imagen (Opcional):`);
 
-    // A. Guardar en Catálogo (MySQL) - CON VALORES POR DEFECTO
+    // Guardar en Catálogo (MySQL)
     await fetch('http://localhost:3001/productos', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         nombre: productoAlmacen.nombre,
-        tipo: productoAlmacen.tipo || 'Libro', // <-- Si viene vacío, asume 'Libro'
+        tipo: productoAlmacen.tipo || 'Libro',
         precio: parseFloat(precio),
         stock: cantidadNum,
-        autor: productoAlmacen.autorMarca || '',
-        genero: productoAlmacen.tipo === 'Libro' ? 'Clásico' : '',
+        autor: autor || '',
+        genero: genero || '',
         imagen: imagenUrl || ''
       })
     });
 
-    // B. Descontar del Almacén (MySQL)
+    // Descontar del Almacén (MySQL)
     await fetch(`http://localhost:3001/almacen/${productoAlmacen.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -74,7 +78,6 @@ export default function Dashboard() {
     alert(`¡"${productoAlmacen.nombre}" publicado en la tienda!`);
     cargarDatos();
   };
-
 
   const cambiarImagen = async (idProducto) => {
     const nuevaUrl = prompt('Pega la nueva URL de la imagen:');
@@ -144,7 +147,6 @@ export default function Dashboard() {
                   <h3 style={{ margin: '0 0 10px 0', fontSize: '16px' }}>{prod.nombre}</h3>
                   <p style={{ margin: '0 0 5px 0', color: '#666', fontSize: '14px' }}>Tipo: {prod.tipo}</p>
                   {prod.autorMarca && <p style={{ margin: '0 0 5px 0', color: '#1976d2', fontSize: '13px', fontWeight: 'bold' }}>✍️ {prod.autorMarca}</p>}
-                  {/* CONVERSIÓN A NÚMERO */}
                   <p style={{ margin: '0 0 5px 0', color: '#d32f2f', fontSize: '14px' }}>Costo: S/ {Number(prod.costoCompra).toFixed(2)}</p>
                   <p style={{ margin: '0 0 15px 0', fontWeight: 'bold', fontSize: '16px' }}>Stock: {prod.stock} uds.</p>
                 </div>
@@ -174,7 +176,6 @@ export default function Dashboard() {
                 <div style={{ padding: '15px' }}>
                   <h3 style={{ margin: '0 0 5px 0', fontSize: '16px' }}>{p.nombre}</h3>
                   {p.autor && <p style={{ margin: '0 0 5px 0', fontSize: '12px', color: '#666' }}>✍️ {p.autor}</p>}
-                  {/* CONVERSIÓN A NÚMERO */}
                   <p style={{ margin: '0 0 5px 0', color: '#2e7d32', fontWeight: 'bold', fontSize: '16px' }}>S/ {Number(p.precio).toFixed(2)}</p>
                   <p style={{ margin: '0 0 5px 0', color: '#666', fontSize: '13px' }}>Stock: {p.stock}</p>
                   {p.genero && <p style={{ margin: '0 0 10px 0', fontSize: '11px', color: '#1976d2', fontWeight: 'bold' }}>📚 {p.genero}</p>}

@@ -148,13 +148,19 @@ export default function Tienda() {
   const totalPagar = carrito.reduce((suma, item) => suma + (Number(item.precio) * item.cantidad), 0);
   const totalItems = carrito.reduce((suma, item) => suma + item.cantidad, 0);
 
-  const productosFiltrados = productos.filter((prod) => {
+const productosFiltrados = productos.filter((prod) => {
     const termino = busqueda.toLowerCase();
-    const coincideNombre = prod.nombre.toLowerCase().includes(termino);
+    
+    const coincideNombre = prod.nombre && prod.nombre.toLowerCase().includes(termino);
+    
     const coincideTipo = prod.tipo && prod.tipo.toLowerCase().includes(termino);
+    
     const coincideGenero = prod.genero && prod.genero.toLowerCase().includes(termino);
+    
     const coincideAutor = prod.autor && prod.autor.toLowerCase().includes(termino);
-    return coincideNombre || coincideTipo || coincideGenero || coincideAutor;
+
+    const coincideMarca = prod.marca && prod.marca.toLowerCase().includes(termino);
+    return coincideNombre || coincideTipo || coincideGenero || coincideAutor || coincideMarca;
   });
 
   const indiceUltimoProducto = paginaActual * productosPorPagina;
